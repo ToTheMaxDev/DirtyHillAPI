@@ -39,7 +39,21 @@ def add_time():
 def get_time():
     db = get_db()
     cur = db.cursor()
-    cur.execute('SELECT * FROM times')
+    time_id = request.args.get('id', type=int)
+    sort_order = request.args.get('sort', default=None, type=str)
+
+    if sort_order is None:
+        sort = ""
+    elif sort_order not in ['asc', 'desc']:
+        return "Invalid sort order.", 400
+    else:
+        sort = f" ORDER BY time {sort_order.upper()}"
+
+    if time_id is not None:
+        cur.execute("SELECT * FROM times WHERE id = ?" + sort, (time_id,))
+    else:
+        cur.execute("SELECT * FROM times" + sort)
+
     rows = cur.fetchall()
     return [dict(row) for row in rows]
 
