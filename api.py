@@ -2,6 +2,11 @@ from flask import Flask, request, g
 
 app = Flask(__name__)
 
+import hashlib
+
+auth_hash = hashlib.sha256(b"Dirty Hill API Test").hexdigest()
+print(auth_hash)
+
 import sqlite3
 
 DATABASE = 'dirtyhill.sqlite'
@@ -23,8 +28,21 @@ def get_db():
         g.db.row_factory = sqlite3.Row
     return g.db
 
+def check_auth(r):
+    auth = r.headers.get("Authorization")
+    if auth is None:
+        return "Provide Authorization", 401
+    elif auth == auth_hash:
+        return "Success", 200
+    else:
+        return "Invalid Authorization", 401
+
 @app.route("/api/time/add", methods=['POST'])
 def add_time():
+    a_msg,a_status = check_auth(request)
+    if a_status != 200:
+        return a_msg, a_status
+
     db = get_db()
     cur = db.cursor()
     r_json = request.json
