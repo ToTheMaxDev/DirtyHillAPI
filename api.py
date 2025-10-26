@@ -20,6 +20,14 @@ cur.execute('''
         time INTEGER
     )
 ''')
+
+cur.execute('''
+    CREATE TABLE IF NOT EXISTS people (
+        id INTEGER,
+        name TEXT
+    )
+''')
+
 con.commit()
 
 def get_db():
@@ -55,6 +63,9 @@ def add_time():
 
 @app.route("/api/time/", methods=['GET'])
 def get_time():
+    a_msg,a_status = check_auth(request)
+    if a_status != 200:
+        return a_msg, a_status
     db = get_db()
     cur = db.cursor()
     time_id = request.args.get('id', type=int)
@@ -75,6 +86,53 @@ def get_time():
     rows = cur.fetchall()
     return [dict(row) for row in rows]
 
+@app.route("/api/time/leaderboard", methods=['GET'])
+def get_leaderboard():
+    a_msg,a_status = check_auth(request)
+    if a_status != 200:
+        return a_msg, a_status
+    db = get_db()
+    cur = db.cursor()
+    cur.execute("""SELECT id, MIN(time) AS lowest_time
+        FROM times
+        GROUP BY id
+        ORDER BY lowest_time ASC;
+    """)
+    rows = cur.fetchall()
+    return [dict(row) for row in rows]
+
+@app.route("/api/people/", methods=['GET'])
+def get_people():
+    a_msg,a_status = check_auth(request)
+    if a_status != 200:
+        return a_msg, a_status
+    db = get_db()
+    cur = db.cursor()
+
+    person_id = request.args.get('id', type=int)
+
+    if person_id is not None:
+        cur.execute("SELECT * FROM people WHERE id = ?", (person_id,))
+    else:
+        cur.execute("SELECT * FROM people ORDER BY id")
+
+    rows = cur.fetchall()
+    return [dict(row) for row in rows]
+    
+
+@app.route("/api/people/add", methods=['POST'])
+def add_people():
+    a_msg,a_status = check_auth(request)
+    if a_status != 200:
+        return a_msg, a_status
+    db = get_db()
+    cur = db.cursor()
+    r_json = request.json
+    person_id = r_json['id']
+    person_name = r_json['name']
+    cur.execute('INSERT INTO people (id, name) VALUES (?, ?)', (person_id, person_name))
+    db.commit()
+    return "Done"
 
 if __name__ == "__main__":
-    app.run(debug=True)
+    app.run(host="0.0.0.0", port=8080, debug=True)
