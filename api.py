@@ -1,4 +1,4 @@
-from flask import Flask, request, g
+from flask import Flask, request, g, make_response
 
 app = Flask(__name__)
 
@@ -29,6 +29,12 @@ cur.execute('''
 ''')
 
 con.commit()
+
+def cors_headers(response):
+    response.headers["Access-Control-Allow-Origin"] = "*"
+    response.headers["Access-Control-Allow-Methods"] = "GET, OPTIONS"
+    response.headers["Access-Control-Allow-Headers"] = "Content-Type, Authorization"
+    return response
 
 def get_db():
     if 'db' not in g:
@@ -86,23 +92,33 @@ def get_time():
     rows = cur.fetchall()
     return [dict(row) for row in rows]
 
-@app.route("/api/time/leaderboard", methods=['GET'])
+@app.route("/api/leaderboard", methods=['GET', 'OPTIONS'])
 def get_leaderboard():
+    if request.method == "OPTIONS":
+        response = make_response("", 204)
+        return cors_headers(response)
+
     a_msg,a_status = check_auth(request)
     if a_status != 200:
         return a_msg, a_status
     db = get_db()
     cur = db.cursor()
-    cur.execute("""SELECT id, MIN(time) AS lowest_time
+    cur.execute("""SELECT id, MIN(time) AS time
         FROM times
         GROUP BY id
-        ORDER BY lowest_time ASC;
+        ORDER BY time ASC;
     """)
     rows = cur.fetchall()
-    return [dict(row) for row in rows]
 
-@app.route("/api/people/", methods=['GET'])
+    response = make_response([dict(row) for row in rows], 200)
+    return cors_headers(response)
+
+@app.route("/api/people/", methods=['GET', 'OPTIONS'])
 def get_people():
+    if request.method == "OPTIONS":
+        response = make_response("", 204)
+        return cors_headers(response)
+
     a_msg,a_status = check_auth(request)
     if a_status != 200:
         return a_msg, a_status
@@ -117,7 +133,9 @@ def get_people():
         cur.execute("SELECT * FROM people ORDER BY id")
 
     rows = cur.fetchall()
-    return [dict(row) for row in rows]
+
+    response = make_response([dict(row) for row in rows], 200)
+    return cors_headers(response)
     
 
 @app.route("/api/people/add", methods=['POST'])
