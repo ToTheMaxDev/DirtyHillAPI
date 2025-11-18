@@ -4,9 +4,9 @@ minkowski() {
 		translate(size/-2) { 
 			difference() {
 				translate([0,0,15]) { cube(size); }
-				translate([5,6,14]) { cube([25,17, 4]); }
-				translate([40,14,14]) { cylinder(4,8,8); }
-				translate([60,14,14]) { cylinder(4,8,8); }
+				translate([5,8,14]) { cube([25,17, 4]); }
+				translate([40,16,14]) { cylinder(4,8,8); }
+				translate([60,16,14]) { cylinder(4,8,8); }
 			}
 			difference() {
 				cube([size[0],size[1],15]);
